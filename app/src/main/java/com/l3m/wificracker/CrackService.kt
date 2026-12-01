@@ -46,7 +46,13 @@ class CrackService : Service() {
                 if (running.get()) return START_NOT_STICKY
                 val ssid = intent.getStringExtra(EXTRA_SSID) ?: return START_NOT_STICKY
                 val bssid = intent.getStringExtra(EXTRA_BSSID) ?: ""
-                startForegroundCompat(ssid)
+                try {
+                    startForegroundCompat(ssid)
+                } catch (t: Throwable) {
+                    // Если система блочит foreground, пробуем просто без него (может убить, но не крашнет)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 acquireWakeLock()
                 running.set(true)
                 job = scope.launch { runLoop(ssid, bssid) }
@@ -93,14 +99,16 @@ class CrackService : Service() {
 
     private fun status(s: String) {
         sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS, s))
-        val notif = NotificationCompat.Builder(this, CHANNEL)
-            .setContentTitle("WifiCracker")
-            .setContentText(s)
-            .setSmallIcon(android.R.drawable.ic_menu_search)
-            .setOngoing(true)
-            .build()
-        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .notify(NOTIF_ID, notif)
+        try {
+            val notif = NotificationCompat.Builder(this, CHANNEL)
+                .setContentTitle("WifiCracker")
+                .setContentText(s)
+                .setSmallIcon(android.R.drawable.ic_menu_search)
+                .setOngoing(true)
+                .build()
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .notify(NOTIF_ID, notif)
+        } catch (_: Throwable) {}
     }
 
     private fun startForegroundCompat(ssid: String) {
