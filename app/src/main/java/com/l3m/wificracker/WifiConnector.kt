@@ -53,7 +53,6 @@ class WifiConnector(private val ctx: Context) {
             val suggestion = WifiNetworkSuggestion.Builder()
                 .setSsid(ssid)
                 .setWpa2Passphrase(password)
-                .setIsUntrusted(true)
                 .build()
             val status = wifi.addNetworkSuggestions(listOf(suggestion))
             status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS
